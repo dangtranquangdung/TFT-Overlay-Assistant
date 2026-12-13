@@ -152,7 +152,6 @@
         android:layout_weight="1"
         android:fadeScrollbars="false"
         android:fillViewport="true"
-        android:isSmoothScrollingEnabled="true"
         android:nestedScrollingEnabled="true"
         android:overScrollMode="ifContentScrolls"
         android:scrollbarSize="4dp"
