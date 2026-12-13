@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TFT Overlay Assistant</string>
+    <string name="notification_channel_name">Trợ lý màn hình TFT</string>
+    <string name="notification_title">TFT Overlay đang hoạt động</string>
+    <string name="notification_content">Chạm vào bóng nổi để phân tích vòng đấu hoặc hỏi đáp nhanh TFT Set 19.</string>
+    <string name="author_signature">tele:@ShinFein888</string>
+</resources>

@@ -1,0 +1,904 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_overlay_card"
+    android:elevation="14dp"
+    android:orientation="vertical"
+    android:paddingHorizontal="10dp"
+    android:paddingVertical="8dp">
+
+    <!-- Hàng 1: Thanh tiêu đề kéo thả gọn (CHỈ thanh này kéo thả vị trí cửa sổ, không bao giờ tranh vuốt với ScrollView) -->
+    <LinearLayout
+        android:id="@+id/panel_drag_handle"
+        android:layout_width="match_parent"
+        android:layout_height="32dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="2dp">
+
+        <ImageView
+            android:id="@+id/panel_coach_avatar"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_avatar_mask"
+            android:contentDescription="Avatar TFT AI Coach"
+            android:scaleType="centerCrop"
+            android:src="@drawable/avatar_coach" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:text="Trợ lý AI ĐTCL"
+                android:textColor="#EEF4FA"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/text_author_signature"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:singleLine="true"
+                android:text="@string/author_signature"
+                android:textColor="#7DD3FC"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btn_toggle_auto_round"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginEnd="4dp"
+            android:background="#0F3A3A"
+            android:minWidth="0dp"
+            android:paddingHorizontal="8dp"
+            android:text="Tự động: BẬT"
+            android:textAllCaps="false"
+            android:textColor="#99F6E4"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_toggle_settings"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:layout_marginEnd="4dp"
+            android:background="#112036"
+            android:minWidth="0dp"
+            android:paddingHorizontal="8dp"
+            android:text="Cài đặt"
+            android:textAllCaps="false"
+            android:textColor="#C8D8EC"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btn_minimize"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="4dp"
+            android:background="#112036"
+            android:clickable="true"
+            android:enabled="true"
+            android:minWidth="0dp"
+            android:text="—"
+            android:textColor="#D8E5F4"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btn_stop_service"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:background="#2E1019"
+            android:minWidth="0dp"
+            android:text="✕"
+            android:textColor="#FCA5A5"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <!-- Hàng 2: Thanh Tab ghim cố định 50/50 (luôn bấm 1 chạm ngay cả khi đã cuộn xuống) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="28dp"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="4dp"
+        android:background="#060D1A"
+        android:orientation="horizontal"
+        android:padding="2dp">
+
+        <Button
+            android:id="@+id/btn_tab_analyze"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="2dp"
+            android:layout_weight="1"
+            android:background="#172D4C"
+            android:minWidth="0dp"
+            android:text="Phân tích trận"
+            android:textAllCaps="false"
+            android:textColor="#F1F5F9"
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_tab_qa"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="2dp"
+            android:layout_weight="1"
+            android:background="#060D1A"
+            android:minWidth="0dp"
+            android:text="Hỏi đáp nhanh"
+            android:textAllCaps="false"
+            android:textColor="#89A0BE"
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Vùng cuộn chính (height=0dp + weight=1 BẮT BUỘC để vuốt lên xuống trơn tru 60fps trên mọi điện thoại ngang) -->
+    <ScrollView
+        android:id="@+id/panel_main_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fadeScrollbars="false"
+        android:fillViewport="true"
+        android:isSmoothScrollingEnabled="true"
+        android:nestedScrollingEnabled="true"
+        android:overScrollMode="ifContentScrolls"
+        android:scrollbarSize="4dp"
+        android:scrollbars="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingEnd="4dp"
+            android:paddingBottom="8dp">
+
+            <!-- Collapsible Quick Settings -->
+            <LinearLayout
+                android:id="@+id/settings_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:background="#0D1A2E"
+                android:orientation="vertical"
+                android:padding="8dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Cấu hình AI, tự động theo vòng &amp; khóa tướng"
+                    android:textColor="#E5EFFB"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/radio_mode_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/radio_mode_local"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Native llama.cpp"
+                        android:textColor="#DCE7F5"
+                        android:textSize="11sp" />
+
+                    <RadioButton
+                        android:id="@+id/radio_mode_cloud"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Gemini Cloud"
+                        android:textColor="#DCE7F5"
+                        android:textSize="11sp" />
+                </RadioGroup>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/input_api_key"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_field"
+                        android:hint="Nhập Gemini API Key..."
+                        android:inputType="textPassword"
+                        android:paddingHorizontal="8dp"
+                        android:singleLine="true"
+                        android:textColor="#EEF4FA"
+                        android:textColorHint="#60799A"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/input_gemini_model"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_field"
+                        android:hint="gemini-2.5-flash"
+                        android:inputType="text"
+                        android:paddingHorizontal="8dp"
+                        android:singleLine="true"
+                        android:textColor="#EEF4FA"
+                        android:textColorHint="#60799A"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/input_local_model_path"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="2"
+                        android:background="@drawable/bg_input_field"
+                        android:hint="/storage/emulated/0/Download/tft-qwen3-0.6b-q8_0.gguf"
+                        android:inputType="text"
+                        android:paddingHorizontal="8dp"
+                        android:singleLine="true"
+                        android:textColor="#EEF4FA"
+                        android:textColorHint="#60799A"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/input_cpu_threads"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_field"
+                        android:hint="Threads (6)"
+                        android:inputType="number"
+                        android:paddingHorizontal="8dp"
+                        android:singleLine="true"
+                        android:textColor="#EEF4FA"
+                        android:textColorHint="#60799A"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <EditText
+                    android:id="@+id/input_locked_units"
+                    android:layout_width="match_parent"
+                    android:layout_height="32dp"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_input_field"
+                    android:hint="Khóa tướng không bán (vd: Ziggs, Kennen)"
+                    android:inputType="text"
+                    android:paddingHorizontal="8dp"
+                    android:singleLine="true"
+                    android:textColor="#EEF4FA"
+                    android:textColorHint="#60799A"
+                    android:textSize="11sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/input_temperature"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="3dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_field"
+                        android:hint="Temp (0.2)"
+                        android:inputType="numberDecimal"
+                        android:paddingHorizontal="6dp"
+                        android:singleLine="true"
+                        android:textColor="#EEF4FA"
+                        android:textColorHint="#60799A"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/input_max_tokens"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginHorizontal="3dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_field"
+                        android:hint="MaxTok (160)"
+                        android:inputType="number"
+                        android:paddingHorizontal="6dp"
+                        android:singleLine="true"
+                        android:textColor="#EEF4FA"
+                        android:textColorHint="#60799A"
+                        android:textSize="11sp" />
+
+                    <EditText
+                        android:id="@+id/input_latency_threshold"
+                        android:layout_width="0dp"
+                        android:layout_height="32dp"
+                        android:layout_marginStart="3dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_field"
+                        android:hint="Trễ ms (3000)"
+                        android:inputType="number"
+                        android:paddingHorizontal="6dp"
+                        android:singleLine="true"
+                        android:textColor="#EEF4FA"
+                        android:textColorHint="#60799A"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <CheckBox
+                    android:id="@+id/check_ultra_low_latency"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:buttonTint="#38BDF8"
+                    android:checked="true"
+                    android:text="Chế độ Siêu Tốc (bỏ &lt;think&gt; dài dòng, xuất JSON tức thì ~2s)"
+                    android:textColor="#BAE6FD"
+                    android:textSize="11sp" />
+
+                <CheckBox
+                    android:id="@+id/check_show_thinking"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:buttonTint="#38BDF8"
+                    android:text="Bật suy luận &lt;think&gt; (giới hạn cứng 48 token chống lag)"
+                    android:textColor="#C8D8EC"
+                    android:textSize="11sp" />
+
+                <Button
+                    android:id="@+id/btn_save_settings"
+                    android:layout_width="match_parent"
+                    android:layout_height="32dp"
+                    android:layout_marginTop="4dp"
+                    android:background="#2563EB"
+                    android:text="Lưu cấu hình AI"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- TAB 1: ANALYZE ROUND (HORIZONTAL 2-COLUMN DASHBOARD) -->
+            <LinearLayout
+                android:id="@+id/analyze_tab_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Hàng điều khiển nhanh: 4 chế độ + nút Quét ngay -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="5dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_task_full"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginEnd="3dp"
+                        android:layout_weight="1"
+                        android:background="#163054"
+                        android:minWidth="0dp"
+                        android:text="Toàn bộ"
+                        android:textAllCaps="false"
+                        android:textColor="#E0F2FE"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_task_economy"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginHorizontal="2dp"
+                        android:layout_weight="1"
+                        android:background="#0E1A2D"
+                        android:minWidth="0dp"
+                        android:text="Kinh tế"
+                        android:textAllCaps="false"
+                        android:textColor="#8EA6C4"
+                        android:textSize="10sp" />
+
+                    <Button
+                        android:id="@+id/btn_task_augment"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginHorizontal="2dp"
+                        android:layout_weight="1"
+                        android:background="#0E1A2D"
+                        android:minWidth="0dp"
+                        android:text="Lõi nâng"
+                        android:textAllCaps="false"
+                        android:textColor="#8EA6C4"
+                        android:textSize="10sp" />
+
+                    <Button
+                        android:id="@+id/btn_task_holder"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginHorizontal="2dp"
+                        android:layout_weight="1"
+                        android:background="#0E1A2D"
+                        android:minWidth="0dp"
+                        android:text="Cầm đồ"
+                        android:textAllCaps="false"
+                        android:textColor="#8EA6C4"
+                        android:textSize="10sp" />
+
+                    <Button
+                        android:id="@+id/btn_analyze_round"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@drawable/bg_action_primary"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="Quét ngay"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Dòng trạng thái gọn + tốc độ tok/s -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingBottom="4dp">
+
+                    <ProgressBar
+                        android:id="@+id/progress_analyze"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="14dp"
+                        android:layout_height="14dp"
+                        android:layout_marginEnd="6dp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/text_status"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Tự động theo dõi vòng đấu TFT — sang vòng mới sẽ tự phân tích ngay."
+                        android:textColor="#8DA5C4"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/text_perf_metrics"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:background="#060D1A"
+                    android:fontFamily="monospace"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="3dp"
+                    android:textColor="#7DD3FC"
+                    android:textSize="9sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/text_latency_warning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="4dp"
+                    android:background="#2E0F18"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="4dp"
+                    android:textColor="#FECACA"
+                    android:textSize="10sp"
+                    android:visibility="gone" />
+
+                <!-- KẾT QUẢ PHÂN TÍCH 2 CỘT NGANG ĐỌC ĐƯỢC NGAY KHÔNG BỊ CHE -->
+                <LinearLayout
+                    android:id="@+id/result_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/text_action_badge"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="#0F3A3A"
+                        android:gravity="center"
+                        android:paddingVertical="5dp"
+                        android:text="HÀNH ĐỘNG: GIỮ TIỀN"
+                        android:textColor="#CCFBF1"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <!-- 2 cột nằm ngang: Trái = Bài chơi / Đi chợ / Roll / Chủ lực · Phải = Mua / Bán / Vào-Ra / Đồ / Dàn chắn -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <!-- Cột Trái: Chiến thuật tổng thể -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="4dp"
+                            android:layout_weight="1"
+                            android:background="#0B1526"
+                            android:orientation="vertical"
+                            android:padding="7dp">
+
+                            <TextView
+                                android:id="@+id/text_comp"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Bài nên chơi: —"
+                                android:textColor="#7DD3FC"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/text_carousel"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Đi chợ lấy: —"
+                                android:textColor="#FCD34D"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/text_roll_focus"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Tập trung roll: —"
+                                android:textColor="#FDA4AF"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/text_carry"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Chủ lực: —"
+                                android:textColor="#E2C07D"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Cột Phải: Thao tác ngay vòng này -->
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:layout_weight="1"
+                            android:background="#0B1526"
+                            android:orientation="vertical"
+                            android:padding="7dp">
+
+                            <TextView
+                                android:id="@+id/text_buy"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="Mua: —"
+                                android:textColor="#EEF4FA"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/text_sell"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Bán: —"
+                                android:textColor="#FECACA"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/text_in_out"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Vào / Ra: —"
+                                android:textColor="#E2ECF8"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/text_items"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Ghép đồ: —"
+                                android:textColor="#D8E5F4"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/text_front"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:text="Dàn chắn: —"
+                                android:textColor="#D8E5F4"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/text_reason"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:background="#091324"
+                        android:padding="6dp"
+                        android:textColor="#BBD0E8"
+                        android:textSize="11sp" />
+
+                    <!-- PlanValidator Banner -->
+                    <LinearLayout
+                        android:id="@+id/validation_warning_box"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:background="#081C24"
+                        android:orientation="vertical"
+                        android:padding="6dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/text_validation_warnings"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="#A7F3D0"
+                            android:textSize="10sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:orientation="horizontal">
+
+                            <Button
+                                android:id="@+id/btn_view_filtered"
+                                android:layout_width="0dp"
+                                android:layout_height="26dp"
+                                android:layout_marginEnd="4dp"
+                                android:layout_weight="1"
+                                android:background="#0F766E"
+                                android:text="Áp dụng bản đã lọc"
+                                android:textAllCaps="false"
+                                android:textColor="#FFFFFF"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+
+                            <Button
+                                android:id="@+id/btn_view_raw_ai"
+                                android:layout_width="0dp"
+                                android:layout_height="26dp"
+                                android:layout_marginStart="4dp"
+                                android:layout_weight="1"
+                                android:background="#122238"
+                                android:text="Xem bản gốc từ AI"
+                                android:textAllCaps="false"
+                                android:textColor="#C6D6EA"
+                                android:textSize="10sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- Collapsible <think>...</think> Block -->
+                    <LinearLayout
+                        android:id="@+id/thinking_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:background="#060D1A"
+                        android:orientation="vertical"
+                        android:padding="5dp"
+                        android:visibility="gone">
+
+                        <Button
+                            android:id="@+id/btn_toggle_thinking"
+                            android:layout_width="match_parent"
+                            android:layout_height="24dp"
+                            android:background="#0F1C30"
+                            android:text="Hiện suy luận tiếng Việt"
+                            android:textAllCaps="false"
+                            android:textColor="#8DA5C4"
+                            android:textSize="10sp" />
+
+                        <TextView
+                            android:id="@+id/text_thinking_content"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="monospace"
+                            android:textColor="#9CB3CF"
+                            android:textSize="10sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btn_toggle_ocr_raw"
+                        android:layout_width="wrap_content"
+                        android:layout_height="26dp"
+                        android:layout_marginTop="5dp"
+                        android:background="#112036"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="8dp"
+                        android:text="Xem prompt OCR"
+                        android:textAllCaps="false"
+                        android:textColor="#8DA5C4"
+                        android:textSize="10sp" />
+
+                    <TextView
+                        android:id="@+id/text_ocr_raw"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="#060D1A"
+                        android:fontFamily="monospace"
+                        android:padding="6dp"
+                        android:textColor="#8DA5C4"
+                        android:textSize="9sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- TAB 2: KNOWLEDGE Q&A (TFT Set 19) -->
+            <LinearLayout
+                android:id="@+id/qa_tab_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/input_qa_question"
+                        android:layout_width="0dp"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_input_field"
+                        android:hint="Vd: Cung + Kiếm ghép gì? Đi chợ lấy gì?"
+                        android:imeOptions="actionSend"
+                        android:inputType="text"
+                        android:paddingHorizontal="8dp"
+                        android:singleLine="true"
+                        android:textColor="#EEF4FA"
+                        android:textColorHint="#60799A"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/btn_qa_voice"
+                        android:layout_width="38dp"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="4dp"
+                        android:background="#112036"
+                        android:minWidth="0dp"
+                        android:text="Mic"
+                        android:textAllCaps="false"
+                        android:textColor="#7DD3FC"
+                        android:textSize="10sp" />
+
+                    <Button
+                        android:id="@+id/btn_qa_send"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_action_primary"
+                        android:minWidth="0dp"
+                        android:paddingHorizontal="12dp"
+                        android:text="Hỏi"
+                        android:textAllCaps="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_qa_preset_items"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginEnd="3dp"
+                        android:layout_weight="1"
+                        android:background="#101E34"
+                        android:text="Ghép đồ"
+                        android:textAllCaps="false"
+                        android:textColor="#CFDDF0"
+                        android:textSize="10sp" />
+
+                    <Button
+                        android:id="@+id/btn_qa_preset_comp"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginHorizontal="2dp"
+                        android:layout_weight="1"
+                        android:background="#101E34"
+                        android:text="Tộc hệ"
+                        android:textAllCaps="false"
+                        android:textColor="#CFDDF0"
+                        android:textSize="10sp" />
+
+                    <Button
+                        android:id="@+id/btn_qa_preset_augment"
+                        android:layout_width="0dp"
+                        android:layout_height="26dp"
+                        android:layout_marginStart="3dp"
+                        android:layout_weight="1"
+                        android:background="#101E34"
+                        android:text="Lõi nâng cấp"
+                        android:textAllCaps="false"
+                        android:textColor="#CFDDF0"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/progress_qa"
+                    style="?android:attr/progressBarStyleSmall"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginTop="6dp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/text_qa_metrics"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="monospace"
+                    android:textColor="#7DD3FC"
+                    android:textSize="9sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/text_qa_answer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:background="#0B1628"
+                    android:padding="8dp"
+                    android:text="Nhập hoặc đọc câu hỏi ngắn để hỏi nhanh chuyên gia TFT Set 19."
+                    android:textColor="#DCE7F5"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+</LinearLayout>

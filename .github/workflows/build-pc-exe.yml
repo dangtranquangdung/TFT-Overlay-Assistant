@@ -1,0 +1,70 @@
+name: Build Windows PC Overlay (.exe Offline GGUF)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build-windows-exe:
+    name: Build TFT-Overlay-PC.exe (Windows x64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies & PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r pc/requirements.txt pyinstaller
+
+      - name: Build standalone TFT-Overlay-PC.exe
+        working-directory: pc
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name "TFT-Overlay-PC" --add-data "avatar_coach.jpg;." --collect-all rapidocr_onnxruntime tft_pc_overlay.py
+
+      - name: Download official llama-server.exe (Windows x64)
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          New-Item -ItemType Directory -Force -Path "release_pc/llama_bin" | Out-Null
+          Copy-Item "pc/dist/TFT-Overlay-PC.exe" "release_pc/TFT-Overlay-PC.exe"
+          Copy-Item "pc/README_PC.md" "release_pc/README_PC.md"
+          $rel = Invoke-RestMethod "https://api.github.com/repos/ggml-org/llama.cpp/releases/latest"
+          $asset = $rel.assets | Where-Object { $_.name -match 'bin-win-cpu-x64\.zip$' } | Select-Object -First 1
+          if (-not $asset) {
+            $asset = $rel.assets | Where-Object { $_.name -match 'bin-win-avx2-x64\.zip$' } | Select-Object -First 1
+          }
+          if ($asset) {
+            $zipPath = "release_pc/llama.zip"
+            Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $zipPath
+            Expand-Archive -Path $zipPath -DestinationPath "release_pc/llama_bin" -Force
+            Remove-Item $zipPath -Force
+          }
+
+      - name: Verify Windows PC release bundle
+        shell: pwsh
+        run: |
+          Test-Path "release_pc/TFT-Overlay-PC.exe"
+          Get-ChildItem -Recurse "release_pc"
+
+      - name: Upload TFT-Overlay-PC Windows x64 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TFT-Overlay-PC-Windows-x64
+          path: release_pc/
+          retention-days: 30
+          if-no-files-found: error
